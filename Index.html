@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- REMOVED: Game Title -->
+    <title>Card Selection</title> 
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --theatre-bg-dark: #1a0808;
+            --theatre-red: #8B0000;
+            --theatre-red-dark: #4d0000; 
+            --safe-green: #38a169;
+            --clear-blue: #3182ce;
+            --custom-white: #ffffff;
+            --glow-green: #34D399; 
+            --gold-accent: #FFD700; 
+        }
+
+        body {
+            /* REVERTED FONT: Using default system/Tailwind sans-serif font */
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; 
+            background-color: var(--theatre-bg-dark);
+            /* --- UPDATED BACKGROUND IMAGE --- */
+            background-image: url('https://bpic.588ku.com/back_our/bg/20200927/bg/487070025795d_399936.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        /* --- Button Styles (Dramatic 3D Effect) --- */
+        .dramatic-button {
+            font-weight: 700;
+            padding: 0.75rem 2rem;
+            border-radius: 9999px;
+            transition: all 0.2s ease-in-out;
+            border-bottom: 5px solid rgba(0,0,0,0.3);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+            letter-spacing: 0.05em;
+        }
+        
+        .dramatic-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .dramatic-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+            border-bottom: 2px solid rgba(0,0,0,0.3);
+        }
+        
+        .btn-confirm {
+            background: linear-gradient(145deg, #10B981, #059669);
+            color: white;
+        }
+
+        .btn-reset {
+            background: linear-gradient(145deg, #3B82F6, #2563EB);
+            color: white;
+        }
+        
+        /* --- Result Message --- */
+        #result-message {
+            background-color: rgba(16, 185, 129, 0.9);
+            border: 4px solid var(--gold-accent);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+        }
+
+
+        /* --- Card Styles (Updates) --- */
+        .card-container {
+            perspective: 1000px;
+            transition: transform 0.3s ease-out;
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s, box-shadow 0.3s; 
+            transform-style: preserve-3d;
+            cursor: pointer;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-radius: 0.75rem;
+            position: relative; 
+        }
+
+        .card-inner.selected-glow {
+            /* Shadow that looks like a green glow */
+            box-shadow: 
+                0 0 15px var(--glow-green), 
+                0 0 25px var(--glow-green), 
+                0 10px 15px -3px rgba(0, 0, 0, 0.5); 
+        }
+        
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+            text-align: center;
+            /* INCREASED FONT SIZE/WEIGHT FOR IMPACT */
+            font-weight: 700;
+            line-height: 1.2;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            white-space: normal; 
+        }
+        
+        .card-face span {
+            font-size: 1.25rem; /* Base font size */
+        }
+        
+        /* Card Back */
+        .card-back {
+            /* Kept same red/gold theme for card back as it looks good against the blue/purple bg */
+            background: linear-gradient(145deg, var(--theatre-red), var(--theatre-red-dark));
+            border: 4px solid var(--gold-accent);
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Card Front */
+        .card-front {
+            transform: rotateY(180deg);
+            color: var(--theatre-bg-dark); /* Default dark text on light front */
+            border: 4px solid var(--theatre-bg-dark);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        /* Specific Card Colors */
+        /* ENSURING SAFE AND CLEAR TEXT IS WHITE */
+        .card-safe { 
+            background-color: var(--safe-green); 
+            color: white; /* SAFE text is white */
+        }
+        .card-clear { 
+            background-color: var(--clear-blue); 
+            color: white; /* CLEAR text is white */
+        }
+        .card-custom { 
+            background-color: var(--custom-white); 
+            color: #333; /* CUSTOM text is dark (on white card) */
+        }
+
+        /* Ensure span text inherits the card color */
+        .card-safe span, .card-clear span { 
+            color: white; 
+            font-size: 1.5rem; /* Slightly larger for emphasis */
+            font-weight: 700;
+        }
+        .card-custom span { 
+            color: #333; 
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+
+        /* --- Modal Styles (Scrollable) --- */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem; 
+        }
+        .modal-content {
+            background-color: #333333;
+            max-width: 90vw;
+            width: 600px;
+            max-height: 95vh; 
+            overflow-y: auto; 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+        }
+        
+        /* --- Cool Animation for Unselected Cards --- */
+        @keyframes puff-out {
+            0% { transform: scale(1); opacity: 1; filter: blur(0px); }
+            50% { transform: scale(1.1); opacity: 0.5; filter: blur(2px); }
+            100% { transform: scale(0.1); opacity: 0; filter: blur(5px); }
+        }
+        .animate-puff-out {
+            animation: puff-out 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards;
+            pointer-events: none; 
+        }
+    </style>
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Log Level (Optional, but useful for debugging)
+        setLogLevel('Debug');
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-card-game-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, db, auth;
+        let userId = 'anonymous'; // Default placeholder
+
+        if (firebaseConfig) {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            window.db = db; // Make DB globally accessible for functions
+
+            // 1. Authentication
+            async function authenticate() {
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                        console.log("Signed in with custom token.");
+                    } else {
+                        await signInAnonymously(auth);
+                        console.log("Signed in anonymously.");
+                    }
+                } catch (error) {
+                    console.error("Firebase Auth Error:", error);
+                }
+            }
+
+            // 2. Auth State Change Listener
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    userId = user.uid;
+                    document.getElementById('user-id-display').textContent = `User ID: ${userId}`;
+                    console.log("User ID set:", userId);
+                    loadAndListenConfig();
+                } else {
+                    userId = 'anonymous';
+                    document.getElementById('user-id-display').textContent = 'User ID: N/A (Signed Out)';
+                }
+            });
+
+            // 3. Firestore Listener for Config
+            const configPath = `artifacts/${appId}/public/data/card_game_config`;
+            const configDocRef = doc(db, configPath, 'settings');
+            
+            function loadAndListenConfig() {
+                onSnapshot(configDocRef, (docSnap) => {
+                    const defaultSettings = {
+                        customCardTexts: ['รางวัลพิเศษ A', 'รางวัลพิเศษ B', 'โบนัส'], // Array of strings
+                        safeChance: 50.0, // Default to float
+                        clearChance: 30.0, // Default to float
+                        customChance: 20.0, // Default to float
+                    };
+
+                    let configData = defaultSettings;
+                    if (docSnap.exists()) {
+                        configData = { ...defaultSettings, ...docSnap.data() };
+                    }
+                    
+                    // Ensure customCardTexts is an array
+                    if (typeof configData.customCardTexts === 'string') {
+                         // Fallback if old config was saved as string (unlikely but safe)
+                        configData.customCardTexts = configData.customCardTexts.split(',').map(s => s.trim()).filter(s => s.length > 0);
+                    }
+                    if (!Array.isArray(configData.customCardTexts) || configData.customCardTexts.length === 0) {
+                        configData.customCardTexts = defaultSettings.customCardTexts;
+                    }
+                    
+                    // Enforce 100% total chance in local config (using float tolerance)
+                    const total = configData.safeChance + configData.clearChance + configData.customChance;
+                    const tolerance = 0.001;
+                    if (Math.abs(total - 100) > tolerance) {
+                         // Distribute difference to custom or log warning
+                        console.warn(`Total chance is ${total.toFixed(2)}%. Adjusting Custom chance to compensate locally.`);
+                        configData.customChance = Math.max(0, 100 - configData.safeChance - configData.clearChance);
+                    }
+
+
+                    window.updateLocalConfig(configData); // Update JS state
+                    console.log("Config loaded/updated:", configData);
+
+                    // Update Admin Modal UI if it's open
+                    if (window.isAdminLoggedIn) {
+                        document.getElementById('customCardTextarea').value = configData.customCardTexts.join('\n');
+                        // Use toFixed(2) to show consistent decimal places on load
+                        document.getElementById('safeChance').value = configData.safeChance.toFixed(2);
+                        document.getElementById('clearChance').value = configData.clearChance.toFixed(2);
+                        document.getElementById('customChance').value = configData.customChance.toFixed(2);
+                        updateRemainingChance(); // Update 0% remaining status
+                    }
+                    
+                }, (error) => {
+                    console.error("Error listening to config:", error);
+                    window.showTemporaryMessage('ไม่สามารถเชื่อมต่อการตั้งค่ากับ Firestore ได้');
+                });
+            }
+            
+            // 4. Global Save Function
+            window.saveConfig = async (newConfig) => {
+                if (!window.isAdminLoggedIn) {
+                    window.showTemporaryMessage('คุณต้องเป็นผู้ดูแลระบบเพื่อบันทึกการตั้งค่า', 'error');
+                    return false;
+                }
+                
+                try {
+                    // Check if total chance is 100 before saving (using float tolerance)
+                    const total = newConfig.safeChance + newConfig.clearChance + newConfig.customChance;
+                    const tolerance = 0.001;
+                    const isTotalValid = Math.abs(total - 100) < tolerance; 
+
+                    if (!isTotalValid) {
+                        window.showTemporaryMessage(`ผลรวมโอกาสต้องเท่ากับ 100% (ปัจจุบัน: ${total.toFixed(2)}%)`, 'error');
+                        return false;
+                    }
+
+                    await setDoc(configDocRef, newConfig, { merge: true });
+                    window.showTemporaryMessage('บันทึกการตั้งค่าสำเร็จ!', 'success');
+                    return true;
+                } catch (e) {
+                    console.error("Error saving document: ", e);
+                    window.showTemporaryMessage('เกิดข้อผิดพลาดในการบันทึก!', 'error');
+                    return false;
+                }
+            };
+            
+            // Start Auth process
+            authenticate();
+        } else {
+            // Fallback for environment without Firebase Config (Development/Testing)
+            window.updateLocalConfig({
+                customCardTexts: ['รางวัลพิเศษ A (ทดสอบ)', 'รางวัลพิเศษ B (ทดสอบ)'],
+                safeChance: 50.0,
+                clearChance: 30.0,
+                customChance: 20.0,
+            });
+            console.warn("Firebase config not found. Running in local fallback mode.");
+            document.getElementById('user-id-display').textContent = 'User ID: LOCAL_TEST';
+        }
+
+    </script>
+</head>
+<body class="p-4 flex flex-col items-center justify-start min-h-screen">
+
+    <!-- Message Box -->
+    <div id="message-box" class="fixed top-4 right-4 p-4 rounded-lg shadow-xl text-white transition-opacity duration-300 opacity-0 z-50 pointer-events-none" style="min-width: 200px;"></div>
+
+    <!-- Header & Admin/User Info -->
+    <header class="w-full max-w-5xl flex justify-between items-start py-2 px-4 mb-4">
+        <div class="text-white text-sm opacity-70">
+            <span id="user-id-display" class="block">User ID: ${userId}</span>
+        </div>
+        <button id="admin-button" class="bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-2 px-4 rounded-lg shadow-md transition duration-200" onclick="showAdminModal()">
+            Login
+        </button>
+    </header>
+
+    <main class="w-full max-w-5xl flex flex-col items-center">
+        <!-- REMOVED H1: No main title text -->
+        <p class="text-xl text-gray-200 mb-8 p-3 bg-gray-700/50 rounded-lg backdrop-blur-sm mt-4">
+            <!-- Status text: Shows selection count -->
+            <span id="selection-status">0/4 ใบ</span>
+        </p>
+
+        <!-- Card Grid (Cards have 3:5 ratio: w-24 h-40 on desktop) -->
+        <div id="card-grid" class="grid grid-cols-4 gap-4 md:gap-6 w-full max-w-3xl justify-center">
+            <!-- Cards will be injected here by JavaScript -->
+        </div>
+
+        <!-- Confirm Button (Updated Classes) -->
+        <button id="confirm-button" class="dramatic-button btn-confirm mt-8 transition duration-200 scale-0 opacity-0" onclick="revealCards()">
+            ตกลง (เปิดการ์ด)
+        </button>
+        
+        <!-- Reset Button (Updated Classes) -->
+        <button id="reset-button" class="dramatic-button btn-reset mt-8 transition duration-200 scale-0 opacity-0" onclick="resetGame()">
+            เล่นใหม่
+        </button>
+
+        <!-- Result Message (Hidden initially, uses new styles) -->
+        <div id="result-message" class="mt-8 p-6 text-center rounded-xl text-white font-bold text-2xl shadow-2xl scale-0 transition duration-300"></div>
+
+    </main>
+
+    <!-- Admin/Login Modal -->
+    <div id="admin-modal" class="modal fixed inset-0 flex items-center justify-center hidden">
+        <div class="modal-content rounded-xl p-8 shadow-2xl border-t-4 border-yellow-500">
+            <h2 id="modal-title" class="text-2xl font-bold mb-6 text-yellow-500">เข้าสู่ระบบผู้ดูแลระบบ</h2>
+            
+            <div id="login-form">
+                <div class="mb-4">
+                    <label for="username" class="block text-gray-300 mb-2">ชื่อผู้ใช้ (Admin)</label>
+                    <!-- REMOVED: value="Admin" -->
+                    <input type="text" id="username" class="w-full p-2 rounded bg-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                </div>
+                <div class="mb-6">
+                    <!-- REMOVED: (143898) hint text -->
+                    <label for="password" class="block text-gray-300 mb-2">รหัสผ่าน</label> 
+                    <!-- REMOVED: value="143898" -->
+                    <input type="password" id="password" class="w-full p-2 rounded bg-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-2 rounded-lg transition duration-200">
+                    Login
+                </button>
+                <!-- NOTE: The section for showing credentials has been removed as per the user's request to "ไม่ต้องมีหมายเหตุ" (No notes/hints). -->
+            </div>
+
+            <div id="settings-form" class="hidden">
+                <h3 class="text-xl font-bold mb-4 text-white">ตั้งค่าการออกการ์ด (%) และข้อความ</h3>
+                
+                <div class="space-y-4 text-white">
+                    <!-- Custom Card Textarea (for multiple texts) -->
+                    <div>
+                        <label for="customCardTextarea" class="block text-gray-300 mb-1">ข้อความการ์ดสีขาว (แต่ละบรรทัด/คั่นด้วยจุลภาค = 1 รายการ)</label>
+                        <textarea id="customCardTextarea" rows="4" class="w-full p-2 rounded bg-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-yellow-500"></textarea>
+                    </div>
+
+                    <!-- SAFE Card -->
+                    <div class="flex items-center">
+                        <label for="safeChance" class="w-2/3">SAFE (สีเขียว):</label>
+                        <!-- ADDED step="any" and min="0" to allow decimal input -->
+                        <input type="number" id="safeChance" min="0" step="any" class="w-1/3 p-2 rounded bg-gray-600 text-white text-center focus:outline-none focus:ring-2 focus:ring-yellow-500" oninput="updateRemainingChance()">
+                    </div>
+
+                    <!-- CLEAR Card -->
+                    <div class="flex items-center">
+                        <label for="clearChance" class="w-2/3">CLEAR (สีฟ้า):</label>
+                        <!-- ADDED step="any" and min="0" to allow decimal input -->
+                        <input type="number" id="clearChance" min="0" step="any" class="w-1/3 p-2 rounded bg-gray-600 text-white text-center focus:outline-none focus:ring-2 focus:ring-yellow-500" oninput="updateRemainingChance()">
+                    </div>
+
+                    <!-- Custom Card -->
+                    <div class="flex items-center">
+                        <label for="customChance" class="w-2/3">การ์ดสีขาว/กำหนดเอง:</label>
+                        <!-- ADDED step="any" and min="0" to allow decimal input -->
+                        <input type="number" id="customChance" min="0" step="any" class="w-1/3 p-2 rounded bg-gray-600 text-white text-center focus:outline-none focus:ring-2 focus:ring-yellow-500" oninput="updateRemainingChance()">
+                    </div>
+
+                    <!-- Remaining Chance (Should be 0) -->
+                    <div class="pt-2 border-t border-gray-500">
+                        <p>โอกาสรวม: <span id="totalChanceDisplay" class="font-bold"></span>% <span id="remainingChanceText" class="text-red-400"></span></p>
+                    </div>
+
+                </div>
+
+                <div class="flex space-x-4 mt-6">
+                    <button onclick="saveAdminSettings()" class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-2 rounded-lg transition duration-200">
+                        บันทึกการตั้งค่า
+                    </button>
+                    <button onclick="handleLogout()" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 rounded-lg transition duration-200">
+                        ออกจากระบบ
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="hideAdminModal()" class="absolute top-3 right-3 text-gray-400 hover:text-white text-2xl font-bold">&times;</button>
+        </div>
+    </div>
+
+<script>
+    // --- Global State ---
+    const NUM_CARDS = 8;
+    const MAX_SELECTION = 4;
+    let selectedCardIds = [];
+    let cardsData = []; // To store the result type and text for each card
+    window.isAdminLoggedIn = false;
+    let config = {
+        customCardTexts: ['รางวัลพิเศษ A', 'รางวัลพิเศษ B', 'โบนัส'], // Array of strings
+        safeChance: 50.0,
+        clearChance: 30.0,
+        customChance: 20.0,
+    };
+
+    // --- Message Handling (Alert Replacement) ---
+    const messageBox = document.getElementById('message-box');
+    window.showTemporaryMessage = (message, type = 'info') => {
+        messageBox.textContent = message;
+        messageBox.className = 'fixed top-4 right-4 p-4 rounded-lg shadow-xl text-white transition-opacity duration-300 z-50 pointer-events-none';
+        
+        let bgColor = 'bg-gray-700';
+        if (type === 'success') bgColor = 'bg-green-600';
+        if (type === 'error') bgColor = 'bg-red-600';
+        
+        messageBox.classList.add(bgColor, 'opacity-100');
+        
+        setTimeout(() => {
+            messageBox.classList.remove('opacity-100');
+            messageBox.classList.add('opacity-0');
+        }, 3000);
+    };
+
+    // --- Configuration Handling ---
+    window.updateLocalConfig = (newConfig) => {
+        config = { ...config, ...newConfig };
+        updateRemainingChance(); // Update UI in Admin modal if open
+    };
+
+    function updateRemainingChance() {
+        // CHANGE: ใช้ parseFloat() แทน parseInt() เพื่อรองรับทศนิยม
+        const safe = parseFloat(document.getElementById('safeChance')?.value) || 0;
+        const clear = parseFloat(document.getElementById('clearChance')?.value) || 0;
+        const custom = parseFloat(document.getElementById('customChance')?.value) || 0;
+        
+        const total = safe + clear + custom;
+        const saveButton = document.querySelector('#settings-form button:first-of-type');
+
+        // CHANGE: ใช้ค่า Tolerance (เช่น 0.001) สำหรับการเปรียบเทียบเลข Floating Point
+        const tolerance = 0.001;
+        const isTotalValid = Math.abs(total - 100) < tolerance;
+
+        if (document.getElementById('totalChanceDisplay')) {
+            // แสดงผลรวมเป็นทศนิยม 2 ตำแหน่ง
+            document.getElementById('totalChanceDisplay').textContent = total.toFixed(2); 
+            const remainingTextEl = document.getElementById('remainingChanceText');
+
+            if (!isTotalValid) { 
+                const difference = (100 - total).toFixed(2);
+                remainingTextEl.textContent = ` (ต้องเป็น 100%, ขาด/เกิน ${difference}%)`;
+                remainingTextEl.classList.remove('text-green-400');
+                remainingTextEl.classList.add('text-red-400');
+                saveButton.disabled = true;
+                saveButton.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                remainingTextEl.textContent = ' (สมบูรณ์)';
+                remainingTextEl.classList.remove('text-red-400');
+                remainingTextEl.classList.add('text-green-400');
+                saveButton.disabled = false;
+                saveButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    }
+
+
+    // --- Game Logic ---
+
+    function initializeCards() {
+        const grid = document.getElementById('card-grid');
+        grid.innerHTML = '';
+        
+        // Use slightly larger base classes for better text fit on small screens
+        const cardClasses = 'card-container w-24 h-40 sm:w-28 sm:h-48'; 
+
+        for (let i = 0; i < NUM_CARDS; i++) {
+            const cardElement = document.createElement('div');
+            cardElement.id = `card-${i}`;
+            // Apply all classes
+            cardElement.className = `${cardClasses} mx-auto`; 
+            cardElement.innerHTML = `
+                <div class="card-inner transform-none" data-id="${i}" onclick="toggleCardSelection(${i})">
+                    <!-- Card Back (Initial State) -->
+                    <div class="card-face card-back">
+                        <span class="text-3xl text-white">#${i + 1}</span>
+                    </div>
+                    <!-- Card Front (Result, will be updated on reveal) -->
+                    <div class="card-face card-front" data-result-type="">
+                        <span class="text-xl">รอการเปิด</span>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(cardElement);
+        }
+        document.getElementById('confirm-button').classList.replace('scale-100', 'scale-0');
+        document.getElementById('confirm-button').classList.replace('opacity-100', 'opacity-0');
+        document.getElementById('reset-button').classList.replace('scale-100', 'scale-0');
+        document.getElementById('reset-button').classList.replace('opacity-100', 'opacity-0');
+        document.getElementById('result-message').classList.replace('scale-100', 'scale-0');
+        document.getElementById('result-message').classList.remove('bg-green-700', 'bg-red-700'); 
+
+        updateSelectionStatus();
+    }
+
+    function updateSelectionStatus() {
+        // Status text only shows count
+        document.getElementById('selection-status').textContent = `${selectedCardIds.length}/${MAX_SELECTION} ใบ`;
+        
+        const confirmBtn = document.getElementById('confirm-button');
+        if (selectedCardIds.length === MAX_SELECTION) {
+            confirmBtn.classList.replace('scale-0', 'scale-100');
+            confirmBtn.classList.replace('opacity-0', 'opacity-100');
+        } else {
+            confirmBtn.classList.replace('scale-100', 'scale-0');
+            confirmBtn.classList.replace('opacity-100', 'opacity-0');
+        }
+    }
+
+    function toggleCardSelection(id) {
+        const cardInner = document.querySelector(`#card-${id} .card-inner`);
+        const index = selectedCardIds.indexOf(id);
+
+        if (index > -1) {
+            // Deselect
+            selectedCardIds.splice(index, 1);
+            // Remove glow class
+            cardInner.classList.remove('selected-glow');
+        } else if (selectedCardIds.length < MAX_SELECTION) {
+            // Select
+            selectedCardIds.push(id);
+            // Add glow class
+            cardInner.classList.add('selected-glow');
+        } else {
+            // Max reached
+            showTemporaryMessage(`เลือกได้สูงสุดเพียง ${MAX_SELECTION} ใบเท่านั้น`, 'error');
+        }
+        updateSelectionStatus();
+    }
+    
+    // --- Reveal Logic ---
+    function calculateOutcome() {
+        const { safeChance, clearChance, customChance, customCardTexts } = config;
+        
+        const totalChance = config.safeChance + config.clearChance + config.customChance;
+        const tolerance = 0.001;
+
+        if (Math.abs(totalChance - 100) > tolerance) {
+            console.error("Total chance is not 100%. Using fallback percentages (This shouldn't happen if admin validation is correct).");
+            // Fallback: Use relative weights if total is not 100
+        }
+
+        const rand = Math.random() * 100;
+
+        if (rand < safeChance) {
+            return { type: 'SAFE', color: 'card-safe', text: 'SAFE' };
+        } else if (rand < safeChance + clearChance) {
+            return { type: 'CLEAR', color: 'card-clear', text: 'CLEAR' };
+        } else {
+            // Custom Card (White)
+            const text = customCardTexts[Math.floor(Math.random() * customCardTexts.length)];
+            return { type: 'CUSTOM', color: 'card-custom', text: text.toUpperCase() };
+        }
+    }
+
+    function distributeOutcomes() {
+        const outcomes = [];
+        for (let i = 0; i < MAX_SELECTION; i++) {
+            outcomes.push(calculateOutcome());
+        }
+        
+        // Count results for summary
+        let safeCount = 0;
+        let clearCount = 0;
+        let customCount = 0;
+
+        // Assign outcomes randomly to the selected cards
+        cardsData = Array(NUM_CARDS).fill(null);
+        let tempOutcomes = [...outcomes];
+
+        selectedCardIds.forEach(id => {
+            const randomIndex = Math.floor(Math.random() * tempOutcomes.length);
+            const outcome = tempOutcomes.splice(randomIndex, 1)[0];
+            cardsData[id] = outcome;
+            
+            if (outcome.type === 'SAFE') safeCount++;
+            else if (outcome.type === 'CLEAR') clearCount++;
+            else if (outcome.type === 'CUSTOM') customCount++;
+        });
+        
+        return { safeCount, clearCount, customCount };
+    }
+
+
+    function revealCards() {
+        if (selectedCardIds.length !== MAX_SELECTION) {
+            showTemporaryMessage('กรุณาเลือกการ์ดให้ครบ 4 ใบ', 'error');
+            return;
+        }
+
+        const resultCounts = distributeOutcomes();
+        
+        // Hide Confirm Button
+        document.getElementById('confirm-button').classList.replace('scale-100', 'scale-0');
+        document.getElementById('confirm-button').classList.replace('opacity-100', 'opacity-0');
+
+        // Disable all card clicks immediately
+        document.querySelectorAll('.card-inner').forEach(el => el.onclick = null);
+
+        // Prepare and flip selected cards
+        
+        for (let i = 0; i < NUM_CARDS; i++) {
+            const cardInner = document.querySelector(`#card-${i} .card-inner`);
+            const cardContainer = document.getElementById(`card-${i}`);
+            
+            if (selectedCardIds.includes(i)) {
+                // Selected card: Apply result and flip
+                const outcome = cardsData[i];
+                const cardFront = document.querySelector(`#card-${i} .card-front`);
+                
+                // Update front face content
+                cardFront.innerHTML = `<span class="text-xl">${outcome.text}</span>`;
+                cardFront.className = `card-face card-front ${outcome.color}`;
+                
+                // Remove the glow before flipping to avoid interference with the front face design
+                cardInner.classList.remove('selected-glow'); 
+
+                // Add a slight delay for simultaneous flip effect
+                setTimeout(() => {
+                    cardInner.classList.add('is-flipped');
+                }, 100); 
+
+            } else {
+                // Unselected card: Make it disappear with animation
+                // Add the dramatic "puff-out" animation
+                cardContainer.classList.add('animate-puff-out');
+            }
+        }
+        
+        // Show Reset Button and overall result message after animation
+        setTimeout(() => {
+            document.getElementById('reset-button').classList.replace('scale-0', 'scale-100');
+            document.getElementById('reset-button').classList.replace('opacity-0', 'opacity-100');
+            
+            const resultMsg = document.getElementById('result-message');
+            
+            // Construct detailed result message
+            const customTextSummary = config.customCardTexts.length > 0 ? config.customCardTexts[0].split(' ')[0] : 'รางวัลพิเศษ';
+            
+            resultMsg.textContent = `ยินดีด้วย! คุณได้ SAFE ${resultCounts.safeCount} ใบ, CLEAR ${resultCounts.clearCount} ใบ, และ ${customTextSummary} ${resultCounts.customCount} ใบ`;
+            
+            resultMsg.classList.add('bg-green-700');
+            resultMsg.classList.replace('scale-0', 'scale-100');
+            
+        }, 1000); 
+    }
+    
+    function resetGame() {
+        selectedCardIds = [];
+        cardsData = [];
+        
+        // Remove transitions and reset elements
+        for (let i = 0; i < NUM_CARDS; i++) {
+            const cardContainer = document.getElementById(`card-${i}`);
+            const cardInner = document.querySelector(`#card-${i} .card-inner`);
+
+            // Remove animation class for reset
+            cardContainer.classList.remove('animate-puff-out');
+            cardInner.classList.remove('is-flipped');
+            cardInner.classList.remove('selected-glow'); // Ensure glow is removed
+            cardInner.onclick = () => toggleCardSelection(i); // Re-enable click handler
+        }
+
+        document.getElementById('result-message').classList.replace('scale-100', 'scale-0');
+        
+        // Re-initialize to ensure clean slate (especially if card was removed/modified)
+        initializeCards(); 
+    }
+
+
+    // --- Admin/Modal Logic ---
+
+    function showAdminModal() {
+        const modal = document.getElementById('admin-modal');
+        modal.classList.remove('hidden');
+
+        if (window.isAdminLoggedIn) {
+            // Show settings form and pre-fill values
+            document.getElementById('modal-title').textContent = 'ตั้งค่าผู้ดูแลระบบ';
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('settings-form').classList.remove('hidden');
+            
+            // Pre-fill fields with current config (using toFixed(2) for consistency)
+            document.getElementById('customCardTextarea').value = config.customCardTexts.join('\n');
+            document.getElementById('safeChance').value = config.safeChance.toFixed(2);
+            document.getElementById('clearChance').value = config.clearChance.toFixed(2);
+            document.getElementById('customChance').value = config.customChance.toFixed(2);
+            updateRemainingChance(); // Calculate and display 100% status
+            
+        } else {
+            // Show login form
+            document.getElementById('modal-title').textContent = 'เข้าสู่ระบบผู้ดูแลระบบ';
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('settings-form').classList.add('hidden');
+        }
+    }
+
+    function hideAdminModal() {
+        document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function handleLogin() {
+        // NOTE: Username and password are NOT pre-filled and must be typed by the user.
+        // Credentials: Username='Admin', Password='143898'
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        // Hardcoded Admin Credentials
+        if (username === 'Admin' && password === '143898') {
+            window.isAdminLoggedIn = true;
+            document.getElementById('admin-button').textContent = 'ตั้งค่า (Admin)';
+            showTemporaryMessage('เข้าสู่ระบบผู้ดูแลระบบสำเร็จ!', 'success');
+            showAdminModal(); // Re-open modal to show settings
+        } else {
+            showTemporaryMessage('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+        }
+    }
+
+    function handleLogout() {
+        window.isAdminLoggedIn = false;
+        document.getElementById('admin-button').textContent = 'Login';
+        showTemporaryMessage('ออกจากระบบผู้ดูแลระบบแล้ว', 'info');
+        hideAdminModal();
+    }
+
+    async function saveAdminSettings() {
+        if (!window.isAdminLoggedIn) {
+            showTemporaryMessage('คุณไม่มีสิทธิ์ในการบันทึก!', 'error');
+            return;
+        }
+
+        const newCustomTextRaw = document.getElementById('customCardTextarea').value;
+        // Parse raw text: Split by newline or comma, filter out empty strings, and trim.
+        const newCustomTexts = newCustomTextRaw
+            .split(/[\n,]/)
+            .map(s => s.trim())
+            .filter(s => s.length > 0);
+        
+        if (newCustomTexts.length === 0) {
+            showTemporaryMessage('กรุณาใส่ข้อความสำหรับ การ์ดสีขาว/กำหนดเอง อย่างน้อย 1 รายการ', 'error');
+            return;
+        }
+
+        // CHANGE: ใช้ parseFloat() สำหรับการรับค่าทศนิยม
+        const newSafe = parseFloat(document.getElementById('safeChance').value);
+        const newClear = parseFloat(document.getElementById('clearChance').value);
+        const newCustom = parseFloat(document.getElementById('customChance').value);
+        
+        const total = newSafe + newClear + newCustom;
+        
+        // CHANGE: ใช้ค่า Tolerance (เช่น 0.001) สำหรับการเปรียบเทียบเลข Floating Point
+        const tolerance = 0.001;
+        const isTotalValid = Math.abs(total - 100) < tolerance;
+
+        // เพิ่มการตรวจสอบ isNaN เพื่อให้แน่ใจว่าค่าที่ป้อนมาเป็นตัวเลข
+        if (!isTotalValid || newSafe < 0 || newClear < 0 || newCustom < 0 || isNaN(newSafe) || isNaN(newClear) || isNaN(newCustom)) {
+            showTemporaryMessage(`ผลรวมเปอร์เซ็นต์ต้องเท่ากับ 100% และไม่มีค่าเป็นลบ/ว่างเปล่า (ปัจจุบัน: ${total.toFixed(2)}%)`, 'error');
+            return;
+        }
+
+        const newConfig = {
+            customCardTexts: newCustomTexts,
+            safeChance: newSafe,
+            clearChance: newClear,
+            customChance: newCustom,
+        };
+
+        // Call the globally available Firestore save function
+        const success = await window.saveConfig(newConfig);
+        
+        if (success) {
+            // Update local config immediately after successful save (though Firestore listener will eventually do this)
+            window.updateLocalConfig(newConfig);
+            hideAdminModal();
+        }
+    }
+
+    // --- Initialization ---
+    document.addEventListener('DOMContentLoaded', () => {
+        initializeCards();
+    });
+
+</script>
+</body>
+</html>
